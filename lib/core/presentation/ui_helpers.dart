@@ -331,8 +331,11 @@ String normalisasiBaseApiMobile(String value) {
 }
 
 String apiBaseDariEnv() {
+  const dartDefineApiBase = String.fromEnvironment(_apiBaseEnvKey);
   return normalisasiBaseApiMobile(
-    dotenv.env[_apiBaseEnvKey] ?? _fallbackApiBase,
+    dartDefineApiBase.trim().isNotEmpty
+        ? dartDefineApiBase
+        : dotenv.env[_apiBaseEnvKey] ?? _fallbackApiBase,
   );
 }
 
