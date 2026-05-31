@@ -290,9 +290,49 @@ String statusLabel(String status) {
 
 String formatIsoTime(String? value) {
   if (value == null || value.isEmpty) return '-';
-  final parsed = DateTime.tryParse(value)?.toLocal();
+  final parsed = waktuJakartaDariApi(value);
   if (parsed == null) return '-';
   return '${parsed.hour.toString().padLeft(2, '0')}:${parsed.minute.toString().padLeft(2, '0')}';
+}
+
+DateTime waktuJakartaSekarang() {
+  return _waktuJakartaDariUtc(DateTime.now().toUtc());
+}
+
+DateTime? waktuJakartaDariApi(String value) {
+  final parsed = DateTime.tryParse(value);
+  if (parsed == null) return null;
+
+  final hasTimezone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$').hasMatch(value);
+  if (!hasTimezone) return parsed;
+
+  return _waktuJakartaDariUtc(parsed.toUtc());
+}
+
+String isoWaktuJakartaSekarang() {
+  final value = waktuJakartaSekarang();
+  final date = dateOnly(value);
+  final time = [
+    value.hour.toString().padLeft(2, '0'),
+    value.minute.toString().padLeft(2, '0'),
+    value.second.toString().padLeft(2, '0'),
+  ].join(':');
+  final millis = value.millisecond.toString().padLeft(3, '0');
+  return '${date}T$time.$millis+07:00';
+}
+
+DateTime _waktuJakartaDariUtc(DateTime value) {
+  final wib = value.toUtc().add(const Duration(hours: 7));
+  return DateTime(
+    wib.year,
+    wib.month,
+    wib.day,
+    wib.hour,
+    wib.minute,
+    wib.second,
+    wib.millisecond,
+    wib.microsecond,
+  );
 }
 
 String dateOnly(DateTime value) {

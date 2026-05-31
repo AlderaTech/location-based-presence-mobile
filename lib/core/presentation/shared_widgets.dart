@@ -252,7 +252,7 @@ class _AttendanceHero extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Catatan presensi untuk ${formatTanggalPendek(DateTime.now())}',
+            'Catatan presensi untuk ${formatTanggalPendek(waktuJakartaSekarang())}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

@@ -107,7 +107,7 @@ class _HomePageState extends State<HomePage> {
           PageHeader(
             icon: Icons.today_outlined,
             title: 'Presensi Hari Ini',
-            subtitle: formatTanggalLengkap(DateTime.now()),
+            subtitle: formatTanggalLengkap(waktuJakartaSekarang()),
             trailing: IconButton.filledTonal(
               onPressed: _loading ? null : _refresh,
               icon: const Icon(Icons.refresh),

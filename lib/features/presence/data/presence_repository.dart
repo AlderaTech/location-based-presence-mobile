@@ -26,7 +26,7 @@ class PresenceRepository {
                 'akurasi': location.accuracy,
                 'id_perangkat': device['device_id'],
                 'lokasi_palsu': location.mockedLocation,
-                'waktu_klien': DateTime.now().toIso8601String(),
+                'waktu_klien': isoWaktuJakartaSekarang(),
               },
             )
             as Map<String, dynamic>;

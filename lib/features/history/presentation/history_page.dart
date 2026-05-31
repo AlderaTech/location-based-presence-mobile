@@ -10,7 +10,7 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  final _month = TextEditingController(text: monthOnly(DateTime.now()));
+  final _month = TextEditingController(text: monthOnly(waktuJakartaSekarang()));
   bool _loading = true;
   String? _error;
   List<dynamic> _items = const [];

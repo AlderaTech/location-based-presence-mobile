@@ -50,6 +50,23 @@ void main() {
     );
   });
 
+  test('converts API timestamps to Jakarta time', () {
+    final parsed = waktuJakartaDariApi('2026-05-31T08:27:00Z');
+
+    expect(parsed?.year, 2026);
+    expect(parsed?.month, 5);
+    expect(parsed?.day, 31);
+    expect(parsed?.hour, 15);
+    expect(parsed?.minute, 27);
+  });
+
+  test('keeps business-local timestamps without timezone', () {
+    final parsed = waktuJakartaDariApi('2026-05-31 15:27:00');
+
+    expect(parsed?.hour, 15);
+    expect(parsed?.minute, 27);
+  });
+
   testWidgets('renders login screen', (WidgetTester tester) async {
     await tester.pumpWidget(const PresensiApp());
     await tester.pumpAndSettle();

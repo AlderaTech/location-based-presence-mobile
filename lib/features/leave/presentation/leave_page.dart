@@ -10,8 +10,8 @@ class LeavePage extends StatefulWidget {
 }
 
 class _LeavePageState extends State<LeavePage> {
-  final _start = TextEditingController(text: dateOnly(DateTime.now()));
-  final _end = TextEditingController(text: dateOnly(DateTime.now()));
+  final _start = TextEditingController(text: dateOnly(waktuJakartaSekarang()));
+  final _end = TextEditingController(text: dateOnly(waktuJakartaSekarang()));
   final _reason = TextEditingController();
   String _type = 'izin';
   PickedDocument? _document;
@@ -52,12 +52,13 @@ class _LeavePageState extends State<LeavePage> {
   }
 
   Future<void> _pickDate(TextEditingController controller) async {
-    final current = DateTime.tryParse(controller.text) ?? DateTime.now();
+    final now = waktuJakartaSekarang();
+    final current = DateTime.tryParse(controller.text) ?? now;
     final picked = await showDatePicker(
       context: context,
       initialDate: current,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: now.add(const Duration(days: 365)),
     );
     if (picked != null) controller.text = dateOnly(picked);
   }
