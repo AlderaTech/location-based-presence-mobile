@@ -71,8 +71,8 @@ void main() {
     await tester.pumpWidget(const PresensiApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Presensi Guru'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'Email'), findsOneWidget);
+    expect(find.text('Presensi Murid'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Email atau NIS'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
   });
 
@@ -87,7 +87,7 @@ void main() {
     await tester.pumpWidget(const PresensiApp());
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(TextField, 'Email'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'Email atau NIS'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

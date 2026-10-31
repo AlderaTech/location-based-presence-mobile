@@ -1,5 +1,5 @@
 name: presensi_mobile
-description: "Aplikasi presensi guru berbasis lokasi sekolah."
+description: "Aplikasi presensi murid berbasis lokasi sekolah dan QR Code."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -35,6 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   flutter_dotenv: ^5.2.1
+  mobile_scanner: ^7.4.2
 
 dev_dependencies:
   flutter_test:

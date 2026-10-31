@@ -27,6 +27,10 @@ class _ProfilePageState extends State<ProfilePage> {
       ? {}
       : Map<String, dynamic>.from(widget.user['guru'] as Map);
 
+  Map<String, dynamic> get student => widget.user['murid'] == null
+      ? {}
+      : Map<String, dynamic>.from(widget.user['murid'] as Map);
+
   Future<void> _confirmLogout() async {
     final confirmed = await konfirmasiTindakan(
       context,
@@ -82,44 +86,57 @@ class _ProfilePageState extends State<ProfilePage> {
           subtitle: 'Data akun dan pengaturan aplikasi.',
         ),
         const SizedBox(height: 12),
-        ProfileHero(user: widget.user, teacher: teacher),
+        ProfileHero(user: widget.user, teacher: teacher, student: student),
         const SizedBox(height: 12),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SectionTitle(
-                icon: Icons.badge_outlined,
-                title: 'Informasi Guru',
-                subtitle: 'Data ini dikelola oleh admin sekolah.',
+                icon: Icons.school_outlined,
+                title: 'Informasi Murid',
+                subtitle: 'Data kesiswaan dan kelas terdaftar.',
               ),
               const SizedBox(height: 12),
               ResponsivePair(
                 first: MetricTile(
                   icon: Icons.badge_outlined,
-                  label: 'NIP',
+                  label: 'NIS',
                   value:
-                      teacher['nip']?.toString() ??
+                      student['nis']?.toString() ??
                       widget.user['nomor_pegawai']?.toString() ??
                       '-',
                   color: _warnaPrimer,
                   compact: true,
                 ),
                 second: MetricTile(
-                  icon: Icons.menu_book_outlined,
-                  label: 'Mata Pelajaran',
-                  value: teacher['mata_pelajaran']?.toString() ?? '-',
+                  icon: Icons.meeting_room_outlined,
+                  label: 'Kelas',
+                  value:
+                      (student['kelas'] is Map
+                          ? student['kelas']['nama']?.toString()
+                          : null) ??
+                      '-',
                   color: _warnaBiru,
                   compact: true,
                 ),
               ),
               const SizedBox(height: 10),
-              MetricTile(
-                icon: Icons.schedule_outlined,
-                label: 'Jadwal Kerja',
-                value: teacher['jadwal_kerja']?.toString() ?? '-',
-                color: _warnaAksen,
-                compact: true,
+              ResponsivePair(
+                first: MetricTile(
+                  icon: Icons.tag_outlined,
+                  label: 'NISN',
+                  value: student['nisn']?.toString() ?? '-',
+                  color: _warnaAksen,
+                  compact: true,
+                ),
+                second: MetricTile(
+                  icon: Icons.phone_outlined,
+                  label: 'No. Wali',
+                  value: student['telepon_wali']?.toString() ?? '-',
+                  color: _warnaPrimerGelap,
+                  compact: true,
+                ),
               ),
             ],
           ),
@@ -152,7 +169,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                value: teacher['notifikasi_aktif'] == true,
+                value: ((student['notifikasi_aktif'] ?? teacher['notifikasi_aktif']) ?? true) == true,
                 onChanged: _saving ? null : _setNotifications,
               ),
               if (_saving)

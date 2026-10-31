@@ -193,144 +193,6 @@ class MetricTile extends StatelessWidget {
   }
 }
 
-class _AttendanceHero extends StatelessWidget {
-  const _AttendanceHero({
-    required this.status,
-    required this.masuk,
-    required this.pulang,
-    required this.loading,
-  });
-
-  final String status;
-  final String masuk;
-  final String pulang;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = layarXxs(context);
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(compact ? 14 : 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_radiusKartu),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_warnaPrimerGelap, _warnaPrimer, _warnaBiru],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              StatusChip(status: status, onDark: true),
-              const Spacer(),
-              if (loading)
-                const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            statusLabel(status),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0,
-              fontSize: compact ? 22 : null,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Catatan presensi untuk ${formatTanggalPendek(waktuJakartaSekarang())}',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.82),
-              height: 1.3,
-            ),
-          ),
-          const SizedBox(height: 14),
-          ResponsivePair(
-            first: _HeroTime(icon: Icons.login, label: 'Masuk', value: masuk),
-            second: _HeroTime(
-              icon: Icons.logout,
-              label: 'Pulang',
-              value: pulang,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroTime extends StatelessWidget {
-  const _HeroTime({
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(_radiusKartu),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class LocationStatusPill extends StatelessWidget {
   const LocationStatusPill({
     super.key,
@@ -659,17 +521,32 @@ class HistoryCard extends StatelessWidget {
 }
 
 class ProfileHero extends StatelessWidget {
-  const ProfileHero({super.key, required this.user, required this.teacher});
+  const ProfileHero({
+    super.key,
+    required this.user,
+    this.teacher = const {},
+    this.student = const {},
+  });
 
   final Map<String, dynamic> user;
   final Map<String, dynamic> teacher;
+  final Map<String, dynamic> student;
 
   @override
   Widget build(BuildContext context) {
     final compact = layarXxs(context);
-    final nama = user['nama']?.toString() ?? 'Guru';
+    final nama = user['nama']?.toString() ?? 'Murid';
     final email = user['email']?.toString() ?? '-';
-    final mapel = teacher['mata_pelajaran']?.toString() ?? 'Mata pelajaran';
+    final muridData = student.isNotEmpty
+        ? student
+        : (user['murid'] is Map ? Map<String, dynamic>.from(user['murid'] as Map) : <String, dynamic>{});
+    final kelasMap = muridData['kelas'] is Map ? Map<String, dynamic>.from(muridData['kelas'] as Map) : null;
+    final kelasNama = kelasMap?['nama']?.toString();
+    final nis = muridData['nis']?.toString();
+
+    final badgeLabel = (kelasNama != null && kelasNama.isNotEmpty)
+        ? 'Kelas $kelasNama'
+        : (teacher['mata_pelajaran']?.toString() ?? (nis != null && nis.isNotEmpty ? 'NIS: $nis' : 'Murid'));
 
     return Container(
       padding: EdgeInsets.all(compact ? 14 : 16),
@@ -734,7 +611,7 @@ class ProfileHero extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    mapel,
+                    badgeLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -760,20 +637,35 @@ class _HistorySummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mapel = item['mata_pelajaran']?['nama']?.toString();
+    final waktu = formatIsoTime(item['waktu_presensi']?.toString());
+    final tgl = item['tanggal']?.toString() ?? '-';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (mapel != null && mapel.isNotEmpty) ...[
+          Text(
+            mapel,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+          const SizedBox(height: 2),
+        ],
         Text(
-          item['tanggal']?.toString() ?? '-',
-          style: const TextStyle(fontWeight: FontWeight.w700),
+          tgl,
+          style: TextStyle(
+            fontWeight: mapel == null ? FontWeight.w700 : FontWeight.w500,
+            color: mapel == null ? _warnaTeksUtama : _warnaTeksRedup,
+            fontSize: 12,
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          '${formatIsoTime(item['jam_masuk_pada']?.toString())} - ${formatIsoTime(item['jam_pulang_pada']?.toString())}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: _warnaTeksRedup),
-        ),
+        if (waktu != '-') ...[
+          const SizedBox(height: 2),
+          Text(
+            'Waktu: $waktu WIB',
+            style: const TextStyle(color: _warnaTeksRedup, fontSize: 11),
+          ),
+        ],
       ],
     );
   }

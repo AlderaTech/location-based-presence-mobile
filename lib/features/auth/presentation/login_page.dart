@@ -153,7 +153,7 @@ class _LoginPageState extends State<LoginPage> {
                               Text(
                                 _activationMode
                                     ? 'Gunakan email dan kata sandi dari admin sekolah.'
-                                    : 'Gunakan akun guru yang sudah terdaftar.',
+                                    : 'Gunakan akun murid yang sudah terdaftar.',
                                 style: const TextStyle(
                                   color: _warnaTeksRedup,
                                   height: 1.4,
@@ -166,11 +166,11 @@ class _LoginPageState extends State<LoginPage> {
                               const SizedBox(height: 16),
                               TextField(
                                 controller: _email,
-                                keyboardType: TextInputType.emailAddress,
+                                keyboardType: TextInputType.text,
                                 textInputAction: TextInputAction.next,
                                 decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  prefixIcon: Icon(Icons.mail_outline),
+                                  labelText: 'Email atau NIS',
+                                  prefixIcon: Icon(Icons.person_outline),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -268,7 +268,7 @@ class _LoginHeader extends StatelessWidget {
         ),
         SizedBox(height: compact ? 12 : 14),
         Text(
-          'Presensi Guru',
+          'Presensi Murid',
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             color: _warnaTeksUtama,
@@ -281,7 +281,7 @@ class _LoginHeader extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 320),
           child: const Text(
-            'Masuk dengan akun guru yang sudah terdaftar.',
+            'Masuk dengan akun murid (NIS atau Email) yang sudah terdaftar.',
             textAlign: TextAlign.center,
             style: TextStyle(color: _warnaTeksRedup, height: 1.35),
           ),

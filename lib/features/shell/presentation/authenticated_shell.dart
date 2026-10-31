@@ -78,7 +78,7 @@ class _AuthenticatedShellState extends State<AuthenticatedShell> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Presensi Guru', overflow: TextOverflow.ellipsis),
+                  const Text('Presensi Murid', overflow: TextOverflow.ellipsis),
                   Text(
                     titles[_index],
                     overflow: TextOverflow.ellipsis,

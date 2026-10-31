@@ -112,8 +112,8 @@ class _LeavePageState extends State<LeavePage> {
         children: [
           PageHeader(
             icon: Icons.assignment_outlined,
-            title: 'Izin, Sakit, Cuti',
-            subtitle: 'Ajukan ketidakhadiran dengan dokumen pendukung.',
+            title: 'Izin & Sakit',
+            subtitle: 'Unggah bukti surat izin atau surat dokter untuk diverifikasi guru/admin.',
             trailing: IconButton.filledTonal(
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
@@ -131,8 +131,8 @@ class _LeavePageState extends State<LeavePage> {
               children: [
                 const SectionTitle(
                   icon: Icons.edit_calendar_outlined,
-                  title: 'Form Pengajuan',
-                  subtitle: 'Isi tanggal dan alasan secara singkat.',
+                  title: 'Form Pengajuan Izin/Sakit',
+                  subtitle: 'Pilih jenis, rentang tanggal, dan lampirkan bukti.',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -150,12 +150,6 @@ class _LeavePageState extends State<LeavePage> {
                       icon: Icons.local_hospital_outlined,
                       selected: _type == 'sakit',
                       onSelected: () => setState(() => _type = 'sakit'),
-                    ),
-                    LeaveTypeChip(
-                      label: 'Cuti',
-                      icon: Icons.beach_access_outlined,
-                      selected: _type == 'cuti',
-                      onSelected: () => setState(() => _type = 'cuti'),
                     ),
                   ],
                 ),

@@ -9,18 +9,19 @@ class PresenceRepository {
     return await client.get('/presensi/hari-ini') as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> workSchedule() async {
-    return await client.get('/jadwal-kerja') as Map<String, dynamic>;
+  Future<Map<String, dynamic>> todaySchedule() async {
+    return await client.get('/jadwal-pelajaran/hari-ini')
+        as Map<String, dynamic>;
   }
 
-  Future<Map<String, dynamic>> clock(String type) async {
+  Future<Map<String, dynamic>> scanQr(String kodeQr) async {
     final location = await PlatformBridge.location();
     final device = await PlatformBridge.deviceInfo();
     final response =
         await client.post(
-              '/presensi/catat',
+              '/presensi/scan',
               body: {
-                'jenis': type,
+                'kode_qr': kodeQr.trim(),
                 'latitude': location.latitude,
                 'longitude': location.longitude,
                 'akurasi': location.accuracy,

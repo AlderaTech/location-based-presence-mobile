@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 part 'core/presentation/splash_screen.dart';
 part 'features/auth/data/auth_repository.dart';
@@ -13,6 +14,7 @@ part 'features/auth/presentation/login_page.dart';
 part 'features/shell/presentation/authenticated_shell.dart';
 part 'features/presence/data/presence_repository.dart';
 part 'features/presence/presentation/home_page.dart';
+part 'features/presence/presentation/qr_scanner_page.dart';
 part 'features/leave/data/leave_repository.dart';
 part 'features/leave/presentation/leave_page.dart';
 part 'features/history/data/history_repository.dart';
@@ -112,7 +114,7 @@ class _PresensiAppState extends State<PresensiApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Presensi Guru',
+      title: 'Presensi Murid',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
