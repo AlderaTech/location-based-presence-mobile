@@ -8,6 +8,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('presensi/device');
+  const secureStorageChannel = MethodChannel(
+    'plugins.it_nomads.com/flutter_secure_storage',
+  );
 
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -22,11 +25,18 @@ void main() {
           }
           return null;
         });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(secureStorageChannel, (call) async {
+          if (call.method == 'read') return null;
+          return null;
+        });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(secureStorageChannel, null);
   });
 
   test('normalizes mobile API base URL', () {
@@ -65,6 +75,20 @@ void main() {
 
     expect(parsed?.hour, 15);
     expect(parsed?.minute, 27);
+  });
+
+  test('parses location timestamps from native millisecond values', () {
+    const epoch = 1784361600000;
+    final snapshot = LocationSnapshot.fromMap({
+      'latitude': -6.2,
+      'longitude': 106.8,
+      'accuracy': 8,
+      'mocked_location': false,
+      'timestamp': epoch,
+    });
+
+    expect(snapshot.timestamp.isUtc, isTrue);
+    expect(snapshot.timestamp.millisecondsSinceEpoch, epoch);
   });
 
   testWidgets('renders login screen', (WidgetTester tester) async {

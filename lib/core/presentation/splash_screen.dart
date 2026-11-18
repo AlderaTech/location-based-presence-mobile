@@ -37,7 +37,7 @@ class SplashScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Presensi Guru',
+                'Presensi Murid',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,

@@ -6,14 +6,20 @@ class LocationSnapshot {
     required this.longitude,
     required this.accuracy,
     required this.mockedLocation,
+    required this.timestamp,
   });
 
   factory LocationSnapshot.fromMap(Map<String, dynamic> map) {
+    final rawTimestamp = map['timestamp'];
+    final timestamp = rawTimestamp is num
+        ? DateTime.fromMillisecondsSinceEpoch(rawTimestamp.toInt(), isUtc: true)
+        : DateTime.parse(rawTimestamp.toString()).toUtc();
     return LocationSnapshot(
       latitude: (map['latitude'] as num).toDouble(),
       longitude: (map['longitude'] as num).toDouble(),
       accuracy: (map['accuracy'] as num?)?.toInt() ?? 0,
       mockedLocation: map['mocked_location'] == true,
+      timestamp: timestamp,
     );
   }
 
@@ -21,6 +27,7 @@ class LocationSnapshot {
   final double longitude;
   final int accuracy;
   final bool mockedLocation;
+  final DateTime timestamp;
 }
 
 class PickedDocument {

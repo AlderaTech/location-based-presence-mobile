@@ -6,7 +6,6 @@ class ApiClient {
 
   final String baseUrl;
   final String? token;
-  final HttpClient _httpClient = HttpClient();
 
   Future<dynamic> get(String path) => _send('GET', path);
 
@@ -21,77 +20,90 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
   }) async {
-    final request = await _httpClient.openUrl(method, _uri(path));
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (token != null) {
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-    }
-    if (body != null) {
-      request.headers.contentType = ContentType.json;
-      request.write(jsonEncode(body));
-    }
+    final client = http.Client();
+    try {
+      final request = http.Request(method, _uri(path))
+        ..headers['Accept'] = 'application/json';
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      if (body != null) {
+        request.headers['Content-Type'] = 'application/json';
+        request.body = jsonEncode(body);
+      }
 
-    final response = await request.close();
-    final text = await utf8.decoder.bind(response).join();
-    final payload = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
-    if (response.statusCode >= 400) throw ApiException.fromPayload(payload);
-    return payload;
+      final response = await http.Response.fromStream(
+        await client.send(request).timeout(const Duration(seconds: 30)),
+      );
+      final payload = _decode(response.body);
+      if (response.statusCode >= 400) {
+        throw ApiException.fromPayload(
+          payload,
+          statusCode: response.statusCode,
+        );
+      }
+      return payload;
+    } on ApiException {
+      rethrow;
+    } on http.ClientException {
+      throw ApiException(
+        'Tidak dapat terhubung ke server. Periksa koneksi internet.',
+      );
+    } on TimeoutException {
+      throw ApiException('Server tidak merespons. Coba lagi beberapa saat.');
+    } on FormatException {
+      throw ApiException('Respons server tidak dapat dibaca. Coba lagi nanti.');
+    } finally {
+      client.close();
+    }
   }
 
   Future<dynamic> multipartLeave(
     Map<String, String> fields,
     PickedDocument? document,
   ) async {
-    final boundary = '----presensi-${DateTime.now().microsecondsSinceEpoch}';
-    final bytes = BytesBuilder();
+    final client = http.Client();
+    try {
+      final request = http.MultipartRequest('POST', _uri('/pengajuan-izin'))
+        ..headers['Accept'] = 'application/json';
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      request.fields.addAll(fields);
+      if (document != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'dokumen',
+            document.bytes,
+            filename: document.name,
+          ),
+        );
+      }
 
-    for (final entry in fields.entries) {
-      bytes.add(utf8.encode('--$boundary\r\n'));
-      bytes.add(
-        utf8.encode(
-          'Content-Disposition: form-data; name="${entry.key}"\r\n\r\n',
-        ),
+      final response = await http.Response.fromStream(
+        await client.send(request).timeout(const Duration(seconds: 30)),
       );
-      bytes.add(utf8.encode('${entry.value}\r\n'));
-    }
-
-    if (document != null) {
-      bytes.add(utf8.encode('--$boundary\r\n'));
-      bytes.add(
-        utf8.encode(
-          'Content-Disposition: form-data; name="dokumen"; filename="${document.name}"\r\n',
-        ),
+      final payload = _decode(response.body);
+      if (response.statusCode >= 400) {
+        throw ApiException.fromPayload(
+          payload,
+          statusCode: response.statusCode,
+        );
+      }
+      return payload;
+    } on ApiException {
+      rethrow;
+    } on http.ClientException {
+      throw ApiException(
+        'Tidak dapat terhubung ke server. Periksa koneksi internet.',
       );
-      bytes.add(
-        utf8.encode(
-          'Content-Type: ${document.mimeType ?? 'application/octet-stream'}\r\n\r\n',
-        ),
-      );
-      bytes.add(document.bytes);
-      bytes.add(utf8.encode('\r\n'));
+    } on TimeoutException {
+      throw ApiException('Server tidak merespons. Coba lagi beberapa saat.');
+    } on FormatException {
+      throw ApiException('Respons server tidak dapat dibaca. Coba lagi nanti.');
+    } finally {
+      client.close();
     }
-
-    bytes.add(utf8.encode('--$boundary--\r\n'));
-    final body = bytes.takeBytes();
-    final request = await _httpClient.postUrl(_uri('/pengajuan-izin'));
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    if (token != null) {
-      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
-    }
-    request.headers.contentType = ContentType(
-      'multipart',
-      'form-data',
-      parameters: {'boundary': boundary},
-    );
-    request.contentLength = body.length;
-    request.add(body);
-
-    final response = await request.close();
-    final text = await utf8.decoder.bind(response).join();
-    final payload = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
-    if (response.statusCode >= 400) throw ApiException.fromPayload(payload);
-    return payload;
   }
+
+  dynamic _decode(String body) =>
+      body.isEmpty ? <String, dynamic>{} : jsonDecode(body);
 
   Uri _uri(String path) {
     final root = baseUrl.endsWith('/')
@@ -102,26 +114,28 @@ class ApiClient {
 }
 
 class ApiException implements Exception {
-  ApiException(this.message);
+  ApiException(this.message, {this.statusCode});
 
   final String message;
+  final int? statusCode;
 
-  factory ApiException.fromPayload(dynamic payload) {
+  factory ApiException.fromPayload(dynamic payload, {int? statusCode}) {
     if (payload is Map) {
       final errors = payload['errors'];
       if (errors is Map && errors.isNotEmpty) {
         final first = errors.values.first;
         if (first is List && first.isNotEmpty) {
-          return ApiException(first.first.toString());
+          return ApiException(first.first.toString(), statusCode: statusCode);
         }
       }
       return ApiException(
         payload['pesan']?.toString() ??
             payload['message']?.toString() ??
             'Permintaan gagal.',
+        statusCode: statusCode,
       );
     }
-    return ApiException('Permintaan gagal.');
+    return ApiException('Permintaan gagal.', statusCode: statusCode);
   }
 
   @override

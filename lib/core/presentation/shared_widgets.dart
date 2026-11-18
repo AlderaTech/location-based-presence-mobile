@@ -539,14 +539,19 @@ class ProfileHero extends StatelessWidget {
     final email = user['email']?.toString() ?? '-';
     final muridData = student.isNotEmpty
         ? student
-        : (user['murid'] is Map ? Map<String, dynamic>.from(user['murid'] as Map) : <String, dynamic>{});
-    final kelasMap = muridData['kelas'] is Map ? Map<String, dynamic>.from(muridData['kelas'] as Map) : null;
+        : (user['murid'] is Map
+              ? Map<String, dynamic>.from(user['murid'] as Map)
+              : <String, dynamic>{});
+    final kelasMap = muridData['kelas'] is Map
+        ? Map<String, dynamic>.from(muridData['kelas'] as Map)
+        : null;
     final kelasNama = kelasMap?['nama']?.toString();
     final nis = muridData['nis']?.toString();
 
     final badgeLabel = (kelasNama != null && kelasNama.isNotEmpty)
         ? 'Kelas $kelasNama'
-        : (teacher['mata_pelajaran']?.toString() ?? (nis != null && nis.isNotEmpty ? 'NIS: $nis' : 'Murid'));
+        : (teacher['mata_pelajaran']?.toString() ??
+              (nis != null && nis.isNotEmpty ? 'NIS: $nis' : 'Murid'));
 
     return Container(
       padding: EdgeInsets.all(compact ? 14 : 16),

@@ -33,7 +33,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Input Kode Sesi Manual', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        title: const Text(
+          'Input Kode Sesi Manual',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,7 +85,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scan QR Code Presensi', style: TextStyle(color: Colors.white)),
+        title: const Text(
+          'Scan QR Code Presensi',
+          style: TextStyle(color: Colors.white),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.flash_on),
@@ -108,7 +114,11 @@ class _QrScannerPageState extends State<QrScannerPage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.videocam_off, size: 64, color: Colors.white54),
+                      const Icon(
+                        Icons.videocam_off,
+                        size: 64,
+                        color: Colors.white54,
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         'Kamera tidak dapat diakses (${error.errorCode.name}).',
@@ -149,7 +159,10 @@ class _QrScannerPageState extends State<QrScannerPage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.7),
                     borderRadius: BorderRadius.circular(8),

@@ -64,18 +64,28 @@ class _LeavePageState extends State<LeavePage> {
   }
 
   Future<void> _pickDocument() async {
-    final document = await PlatformBridge.pickDocument();
-    if (document == null) return;
-    if (!document.validForLeaveUpload) {
+    try {
+      final document = await PlatformBridge.pickDocument();
+      if (document == null) return;
+      if (!document.validForLeaveUpload) {
+        if (!mounted) return;
+        tampilkanNotifikasi(
+          context,
+          'Dokumen harus berupa PDF, JPG, JPEG, atau PNG maksimal 4 MB.',
+          tipe: TipeNotifikasi.gagal,
+        );
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _document = document);
+    } on PlatformException catch (error) {
       if (!mounted) return;
       tampilkanNotifikasi(
         context,
-        'Dokumen harus berupa PDF, JPG, JPEG, atau PNG maksimal 4 MB.',
+        error.message ?? 'Dokumen tidak dapat dibaca.',
         tipe: TipeNotifikasi.gagal,
       );
-      return;
     }
-    setState(() => _document = document);
   }
 
   Future<void> _submit() async {
@@ -113,7 +123,8 @@ class _LeavePageState extends State<LeavePage> {
           PageHeader(
             icon: Icons.assignment_outlined,
             title: 'Izin & Sakit',
-            subtitle: 'Unggah bukti surat izin atau surat dokter untuk diverifikasi guru/admin.',
+            subtitle:
+                'Unggah bukti surat izin atau surat dokter untuk diverifikasi guru/admin.',
             trailing: IconButton.filledTonal(
               onPressed: _loading ? null : _load,
               icon: const Icon(Icons.refresh),
@@ -132,7 +143,8 @@ class _LeavePageState extends State<LeavePage> {
                 const SectionTitle(
                   icon: Icons.edit_calendar_outlined,
                   title: 'Form Pengajuan Izin/Sakit',
-                  subtitle: 'Pilih jenis, rentang tanggal, dan lampirkan bukti.',
+                  subtitle:
+                      'Pilih jenis, rentang tanggal, dan lampirkan bukti.',
                 ),
                 const SizedBox(height: 12),
                 Wrap(

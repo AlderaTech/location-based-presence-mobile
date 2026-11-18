@@ -46,7 +46,18 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _setNotifications(bool value) async {
     if (value) {
-      final allowed = await PlatformBridge.requestNotificationPermission();
+      bool allowed;
+      try {
+        allowed = await PlatformBridge.requestNotificationPermission();
+      } on PlatformException catch (error) {
+        if (!mounted) return;
+        tampilkanNotifikasi(
+          context,
+          error.message ?? 'Izin notifikasi tidak dapat diminta.',
+          tipe: TipeNotifikasi.gagal,
+        );
+        return;
+      }
       if (!allowed) {
         if (!mounted) return;
         tampilkanNotifikasi(
@@ -62,6 +73,11 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final user = await _repository.updateNotifications(value);
       widget.onUserChanged(user);
+      try {
+        await LocalReminderService.sync(widget.client, value);
+      } catch (_) {
+        // Preferensi sudah tersimpan; sinkronisasi akan dicoba lagi saat app dibuka.
+      }
       if (!mounted) return;
       tampilkanNotifikasi(
         context,
@@ -165,11 +181,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
                 subtitle: const Text(
-                  'Pengingat presensi dan status pengajuan.',
+                  'Pengingat jadwal pelajaran 10 menit sebelum dimulai.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                value: ((student['notifikasi_aktif'] ?? teacher['notifikasi_aktif']) ?? true) == true,
+                value:
+                    ((student['notifikasi_aktif'] ??
+                            teacher['notifikasi_aktif']) ??
+                        true) ==
+                    true,
                 onChanged: _saving ? null : _setNotifications,
               ),
               if (_saving)

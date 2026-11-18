@@ -1,12 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
-import 'dart:typed_data';
 
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 part 'core/presentation/splash_screen.dart';
 part 'features/auth/data/auth_repository.dart';
@@ -25,6 +33,7 @@ part 'core/presentation/shared_widgets.dart';
 part 'core/domain/platform_models.dart';
 part 'core/data/api_client.dart';
 part 'core/platform/platform_bridge.dart';
+part 'core/platform/reminder_service.dart';
 part 'core/presentation/ui_helpers.dart';
 
 const _apiBaseEnvKey = 'API_BASE_URL';
@@ -42,9 +51,11 @@ const _warnaGaris = Color(0xFFDDE7EF);
 const _radiusKartu = 8.0;
 const _assetLogoAplikasi = 'assets/images/app_logo.png';
 const _assetAvatarPlaceholder = 'assets/images/avatar_placeholder.png';
+final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LocalReminderService.initialize();
   await dotenv.load(fileName: '.env');
   runApp(PresensiApp(apiBase: apiBaseDariEnv()));
 }
@@ -58,9 +69,10 @@ class PresensiApp extends StatefulWidget {
   State<PresensiApp> createState() => _PresensiAppState();
 }
 
-class _PresensiAppState extends State<PresensiApp> {
+class _PresensiAppState extends State<PresensiApp> with WidgetsBindingObserver {
   String? _token;
   Map<String, dynamic>? _user;
+  String? _sessionError;
   bool _booting = true;
 
   String get _apiBase => widget.apiBase;
@@ -70,21 +82,59 @@ class _PresensiAppState extends State<PresensiApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bootstrap();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _token != null && _user != null) {
+      unawaited(
+        LocalReminderService.sync(_client, _notificationsEnabled(_user)),
+      );
+    }
+  }
+
   Future<void> _bootstrap() async {
-    final storedToken = await PlatformBridge.readValue('token');
+    _sessionError = null;
+    String? storedToken;
+    try {
+      storedToken = await PlatformBridge.readValue('token');
+    } catch (_) {
+      storedToken = null;
+    }
     _token = storedToken;
 
     if (_token != null) {
       try {
         final profile = await _client.get('/profil') as Map<String, dynamic>;
         _user = Map<String, dynamic>.from(profile['pengguna'] as Map);
+      } on ApiException catch (error) {
+        if (error.statusCode == 401) {
+          try {
+            await PlatformBridge.clearValue('token');
+          } catch (_) {}
+          _token = null;
+        } else {
+          _sessionError =
+              'Sesi tidak dapat dipulihkan. Periksa koneksi lalu coba lagi.';
+        }
       } catch (_) {
-        await PlatformBridge.clearValue('token');
-        _token = null;
+        _sessionError =
+            'Sesi tidak dapat dipulihkan. Periksa koneksi lalu coba lagi.';
       }
+    }
+
+    if (_token != null && _user != null) {
+      unawaited(
+        LocalReminderService.sync(_client, _notificationsEnabled(_user)),
+      );
     }
 
     if (mounted) setState(() => _booting = false);
@@ -96,6 +146,15 @@ class _PresensiAppState extends State<PresensiApp> {
       _token = token;
       _user = user;
     });
+    unawaited(LocalReminderService.sync(_client, _notificationsEnabled(user)));
+  }
+
+  Future<void> _retryBootstrap() async {
+    setState(() {
+      _booting = true;
+      _sessionError = null;
+    });
+    await _bootstrap();
   }
 
   Future<void> _logout() async {
@@ -104,7 +163,12 @@ class _PresensiAppState extends State<PresensiApp> {
     } catch (_) {
       // Token lokal tetap dibersihkan walaupun server tidak terjangkau.
     }
-    await PlatformBridge.clearValue('token');
+    try {
+      await PlatformBridge.clearValue('token');
+    } catch (_) {}
+    try {
+      await LocalReminderService.cancelAll();
+    } catch (_) {}
     setState(() {
       _token = null;
       _user = null;
@@ -114,6 +178,7 @@ class _PresensiAppState extends State<PresensiApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       title: 'Presensi Murid',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -217,6 +282,34 @@ class _PresensiAppState extends State<PresensiApp> {
           ? const SplashScreen()
           : _token == null
           ? LoginPage(apiBase: _apiBase, onAuthenticated: _authenticate)
+          : _user == null
+          ? Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.cloud_off_outlined, size: 44),
+                      const SizedBox(height: 12),
+                      Text(
+                        _sessionError ?? 'Sesi belum dapat dipulihkan.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _retryBootstrap,
+                        child: const Text('Coba Lagi'),
+                      ),
+                      TextButton(
+                        onPressed: _logout,
+                        child: const Text('Keluar'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            )
           : AuthenticatedShell(
               client: _client,
               user: _user ?? const {},
@@ -224,5 +317,10 @@ class _PresensiAppState extends State<PresensiApp> {
               onUserChanged: (user) => setState(() => _user = user),
             ),
     );
+  }
+
+  bool _notificationsEnabled(Map<String, dynamic>? user) {
+    final murid = user?['murid'];
+    return murid is Map ? murid['notifikasi_aktif'] != false : false;
   }
 }

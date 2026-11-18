@@ -25,6 +25,7 @@ class PresenceRepository {
                 'latitude': location.latitude,
                 'longitude': location.longitude,
                 'akurasi': location.accuracy,
+                'waktu_lokasi': location.timestamp.toIso8601String(),
                 'id_perangkat': device['device_id'],
                 'lokasi_palsu': location.mockedLocation,
                 'waktu_klien': isoWaktuJakartaSekarang(),
